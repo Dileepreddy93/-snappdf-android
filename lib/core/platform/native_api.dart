@@ -310,6 +310,18 @@ class NativeApi {
   Future<void> cleanTemp({Duration maxAge = Duration.zero}) =>
       call('app.cleanTemp', {'maxAgeMs': maxAge.inMilliseconds});
 
+  /// The installed app's version name and build number, or null if unknown.
+  Future<({String name, int code})?> appVersion() async {
+    final r = await call<Map>('app.version');
+    if (r == null) return null;
+    return (name: '${r['name'] ?? ''}', code: (r['code'] as num?)?.toInt() ?? 0);
+  }
+
+  /// Opens the user's email app with a feedback message addressed to [email].
+  /// The user reviews and sends it; SnapPDF itself sends nothing.
+  Future<void> sendFeedback({required String email, required String subject, String body = ''}) =>
+      call('app.sendFeedback', {'email': email, 'subject': subject, 'body': body});
+
   // ---------------- Secure storage ----------------
 
   Future<void> secureWrite(String name, Uint8List data) => call('secure.write', {'name': name, 'data': data});

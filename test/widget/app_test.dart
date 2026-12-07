@@ -303,6 +303,19 @@ void main() {
     expect(find.text('Your documents stay on this device'), findsOneWidget);
   });
 
+  testWidgets('settings send feedback opens the email app', (tester) async {
+    await pumpApp(tester, h);
+    GoRouterHelper.of(tester).go('/settings');
+    await tester.pumpAndSettle();
+    final tile = find.text('Send feedback');
+    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(h.api.calls, contains('app.sendFeedback'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('interactive controls have accessible labels', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester, h);

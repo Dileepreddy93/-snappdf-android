@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/design/widgets.dart';
 import '../../core/files/file_kind.dart';
+import '../../core/platform/native_api.dart';
 import '../../core/providers.dart';
 import '../pdf/convert_tools.dart';
 
@@ -17,6 +18,19 @@ final _storageProvider = FutureProvider.autoDispose<({int library, int trash, in
   );
 });
 
+/// Where "Send feedback" goes. Same address as the Play Console feedback channel.
+const feedbackEmail = 'techtyphoon.html@gmail.com';
+
+final _versionProvider = FutureProvider.autoDispose<String?>((ref) async {
+  try {
+    final v = await ref.watch(nativeApiProvider).appVersion();
+    if (v == null || v.name.isEmpty) return null;
+    return v.name;
+  } catch (_) {
+    return null;
+  }
+});
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -25,6 +39,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final ctrl = ref.read(settingsProvider.notifier);
     final storage = ref.watch(_storageProvider);
+    final version = ref.watch(_versionProvider).value;
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -163,10 +178,27 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SectionHeader('About'),
           ListTile(
+            leading: const Icon(Icons.feedback_outlined),
+            title: const Text('Send feedback'),
+            subtitle: const Text('Report a problem or suggest an idea by email'),
+            onTap: () async {
+              final api = ref.read(nativeApiProvider);
+              try {
+                await api.sendFeedback(
+                  email: feedbackEmail,
+                  subject: 'SnapPDF feedback',
+                  body: 'What happened, or what would you like SnapPDF to do?\n\n',
+                );
+              } on NativeError catch (e) {
+                if (context.mounted) showMessage(context, e.message);
+              }
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.info_outline_rounded),
             title: const Text('SnapPDF'),
-            subtitle: const Text('Version 0.1.0 (beta)'),
-            onTap: () => showAboutDialog(context: context, applicationName: 'SnapPDF', applicationVersion: '0.1.0'),
+            subtitle: version == null ? null : Text('Version $version'),
+            onTap: () => showAboutDialog(context: context, applicationName: 'SnapPDF', applicationVersion: version),
           ),
           ListTile(
             leading: const Icon(Icons.gavel_outlined),

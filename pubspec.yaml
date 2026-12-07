@@ -2,7 +2,7 @@ name: snappdf
 description: "SnapPDF Pro - offline PDF, photo and document tools for Android."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 1.0.1+8006
 
 environment:
   sdk: ^3.13.0
