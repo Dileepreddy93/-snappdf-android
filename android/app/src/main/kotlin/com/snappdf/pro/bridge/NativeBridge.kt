@@ -1,8 +1,10 @@
 package com.snappdf.pro.bridge
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -137,6 +139,43 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) {
         }
     }
 
+    // ---- App info and feedback ----
+
+    private fun appVersion(): Map<String, Any?> {
+        @Suppress("DEPRECATION")
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        return mapOf("name" to info.versionName, "code" to code)
+    }
+
+    /**
+     * Opens the user's email app with a pre-filled feedback message. Nothing is
+     * sent by SnapPDF itself: the app has no network access, and the user
+     * reviews and sends the email from their own email app.
+     */
+    private fun sendFeedback(email: String, subject: String, body: String): Boolean {
+        val version = appVersion()
+        val details = "\n\n---\nSnapPDF ${version["name"]} (${version["code"]})\n" +
+            "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n" +
+            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, body + details)
+        }
+        try {
+            activity.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            throw OpError(OpError.UNAVAILABLE, "No email app is set up on this device. You can write to $email.")
+        }
+        return true
+    }
+
     // ---- Dispatch ----
 
     private fun dispatch(call: MethodCall, result: MethodChannel.Result) {
@@ -194,6 +233,8 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) {
                 FileIo.cleanStale(context, a.long("maxAgeMs", 0L))
                 true
             }
+            "app.version" -> appVersion()
+            "app.sendFeedback" -> sendFeedback(a.string("email"), a.string("subject"), a.string("body"))
 
             // -- Files --
             "io.pickFiles" -> pickFiles(a.strings("mimeTypes"), a.bool("multiple"))

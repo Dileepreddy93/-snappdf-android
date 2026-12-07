@@ -30,7 +30,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.snappdf.pro"
+        // Must match the app published on Google Play. The Kotlin namespace
+        // (com.snappdf.pro) is separate and does not need to change.
+        applicationId = "com.techtyphoon.snappdf"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
